@@ -1,0 +1,15 @@
+packages:
+  "framer-motion": "For stagger animations on pipeline results and smooth UI transitions"
+  "recharts": "For rendering data visualization like indicator gauges and volume charts"
+  "date-fns": "For formatting pipeline timestamps and history dates"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes without conflicts"
+
+images:
+  - path: "artifacts/trading-robot/public/images/auth-bg.png"
+    description: "Subtle dark abstract tech grid or mesh background, deep navy and charcoal with very faint cyan glowing nodes, suitable for a trading terminal background"
+    aspect_ratio: "16:9"
+
+notes:
+  - App assumes React Query hooks are generated and available in @workspace/api-client-react
+  - Routing handles base path dynamically for Replit preview compatibility

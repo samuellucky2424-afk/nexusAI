@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI Trading Robot"
+version = "1.0.0"
+id = "artifacts/trading-robot"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 24988
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/trading-robot run dev"
+
+[services.env]
+PORT = "24988"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/trading-robot", "run", "build"]
+publicDir = "artifacts/trading-robot/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

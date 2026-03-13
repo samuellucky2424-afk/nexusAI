@@ -1,22 +1,33 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Trading Robot API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: market-data
+    description: Market data engine
+  - name: indicators
+    description: Technical indicator engine
+  - name: analysis
+    description: Trend, structure, S/R, Fibonacci analysis
+  - name: signals
+    description: Signal generation and execution
+  - name: risk
+    description: Risk manager
+  - name: config
+    description: Robot configuration
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,323 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /market-data:
+    get:
+      operationId: getMarketData
+      tags: [market-data]
+      summary: Get current market data snapshot
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [1m, 5m, 15m, 30m, 1h, 4h, 1d]
+            default: "1h"
+      responses:
+        "200":
+          description: Market data snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketDataSnapshot"
+
+  /indicators:
+    get:
+      operationId: getIndicators
+      tags: [indicators]
+      summary: Get computed technical indicators
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Indicator values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IndicatorData"
+
+  /analysis/trend:
+    get:
+      operationId: getTrendAnalysis
+      tags: [analysis]
+      summary: Get trend detection analysis
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Trend analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendAnalysis"
+
+  /analysis/structure:
+    get:
+      operationId: getMarketStructure
+      tags: [analysis]
+      summary: Get market structure analysis
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Market structure analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketStructure"
+
+  /analysis/support-resistance:
+    get:
+      operationId: getSupportResistance
+      tags: [analysis]
+      summary: Get support and resistance levels
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Support and resistance levels
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportResistanceLevels"
+
+  /analysis/fibonacci:
+    get:
+      operationId: getFibonacciLevels
+      tags: [analysis]
+      summary: Get Fibonacci retracement/extension levels
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Fibonacci levels
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FibonacciLevels"
+
+  /analysis/entry-timing:
+    get:
+      operationId: getEntryTiming
+      tags: [analysis]
+      summary: Get optimal entry timing signals
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Entry timing analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryTiming"
+
+  /risk:
+    get:
+      operationId: getRiskAssessment
+      tags: [risk]
+      summary: Get risk assessment for current setup
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: accountBalance
+          in: query
+          required: false
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Risk assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskAssessment"
+
+  /signals:
+    get:
+      operationId: getSignals
+      tags: [signals]
+      summary: Get current trading signals
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "1h"
+      responses:
+        "200":
+          description: Trading signals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradingSignal"
+
+  /signals/history:
+    get:
+      operationId: getSignalHistory
+      tags: [signals]
+      summary: Get recent signal history
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Signal history list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SignalHistoryItem"
+
+  /pipeline/run:
+    post:
+      operationId: runPipeline
+      tags: [signals]
+      summary: Run the full analysis pipeline for a symbol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelineRequest"
+      responses:
+        "200":
+          description: Full pipeline result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineResult"
+
+  /config:
+    get:
+      operationId: getConfig
+      tags: [config]
+      summary: Get robot configuration
+      responses:
+        "200":
+          description: Current robot configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RobotConfig"
+    put:
+      operationId: updateConfig
+      tags: [config]
+      summary: Update robot configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RobotConfig"
+      responses:
+        "200":
+          description: Updated configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RobotConfig"
+
+  /watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [market-data]
+      summary: Get current watchlist with prices
+      responses:
+        "200":
+          description: Watchlist items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchlistItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +362,549 @@ components:
       required:
         - status
 
+    OHLCV:
+      type: object
+      properties:
+        time:
+          type: string
+        open:
+          type: number
+        high:
+          type: number
+        low:
+          type: number
+        close:
+          type: number
+        volume:
+          type: number
+      required: [time, open, high, low, close, volume]
+
+    MarketDataSnapshot:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        price:
+          type: number
+        change24h:
+          type: number
+        changePercent24h:
+          type: number
+        volume24h:
+          type: number
+        high24h:
+          type: number
+        low24h:
+          type: number
+        bid:
+          type: number
+        ask:
+          type: number
+        spread:
+          type: number
+        candles:
+          type: array
+          items:
+            $ref: "#/components/schemas/OHLCV"
+        timestamp:
+          type: string
+      required: [symbol, timeframe, price, change24h, changePercent24h, volume24h, high24h, low24h, bid, ask, spread, candles, timestamp]
+
+    IndicatorData:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        rsi:
+          type: number
+        macd:
+          type: object
+          properties:
+            value:
+              type: number
+            signal:
+              type: number
+            histogram:
+              type: number
+          required: [value, signal, histogram]
+        ema20:
+          type: number
+        ema50:
+          type: number
+        ema200:
+          type: number
+        bollingerBands:
+          type: object
+          properties:
+            upper:
+              type: number
+            middle:
+              type: number
+            lower:
+              type: number
+            bandwidth:
+              type: number
+          required: [upper, middle, lower, bandwidth]
+        atr:
+          type: number
+        stochastic:
+          type: object
+          properties:
+            k:
+              type: number
+            d:
+              type: number
+          required: [k, d]
+        volume:
+          type: object
+          properties:
+            current:
+              type: number
+            average:
+              type: number
+            ratio:
+              type: number
+          required: [current, average, ratio]
+        timestamp:
+          type: string
+      required: [symbol, timeframe, rsi, macd, ema20, ema50, ema200, bollingerBands, atr, stochastic, volume, timestamp]
+
+    TrendAnalysis:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        primaryTrend:
+          type: string
+          enum: [strong_bullish, bullish, neutral, bearish, strong_bearish]
+        shortTermTrend:
+          type: string
+          enum: [up, sideways, down]
+        mediumTermTrend:
+          type: string
+          enum: [up, sideways, down]
+        longTermTrend:
+          type: string
+          enum: [up, sideways, down]
+        trendStrength:
+          type: number
+          description: 0-100 strength score
+        momentum:
+          type: string
+          enum: [accelerating, steady, decelerating, reversing]
+        higherHighs:
+          type: boolean
+        higherLows:
+          type: boolean
+        timestamp:
+          type: string
+      required: [symbol, timeframe, primaryTrend, shortTermTrend, mediumTermTrend, longTermTrend, trendStrength, momentum, higherHighs, higherLows, timestamp]
+
+    MarketStructure:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        phase:
+          type: string
+          enum: [accumulation, markup, distribution, markdown]
+        breakOfStructure:
+          type: boolean
+        changeOfCharacter:
+          type: boolean
+        orderBlocks:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum: [bullish, bearish]
+              high:
+                type: number
+              low:
+                type: number
+              strength:
+                type: number
+            required: [type, high, low, strength]
+        fairValueGaps:
+          type: array
+          items:
+            type: object
+            properties:
+              direction:
+                type: string
+                enum: [bullish, bearish]
+              high:
+                type: number
+              low:
+                type: number
+              filled:
+                type: boolean
+            required: [direction, high, low, filled]
+        liquidityZones:
+          type: array
+          items:
+            type: object
+            properties:
+              level:
+                type: number
+              type:
+                type: string
+                enum: [buy_side, sell_side]
+            required: [level, type]
+        timestamp:
+          type: string
+      required: [symbol, timeframe, phase, breakOfStructure, changeOfCharacter, orderBlocks, fairValueGaps, liquidityZones, timestamp]
+
+    SupportResistanceLevels:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        currentPrice:
+          type: number
+        resistanceLevels:
+          type: array
+          items:
+            type: object
+            properties:
+              price:
+                type: number
+              strength:
+                type: number
+              touches:
+                type: integer
+              type:
+                type: string
+                enum: [static, dynamic, pivot]
+            required: [price, strength, touches, type]
+        supportLevels:
+          type: array
+          items:
+            type: object
+            properties:
+              price:
+                type: number
+              strength:
+                type: number
+              touches:
+                type: integer
+              type:
+                type: string
+                enum: [static, dynamic, pivot]
+            required: [price, strength, touches, type]
+        nearestSupport:
+          type: number
+        nearestResistance:
+          type: number
+        timestamp:
+          type: string
+      required: [symbol, timeframe, currentPrice, resistanceLevels, supportLevels, nearestSupport, nearestResistance, timestamp]
+
+    FibonacciLevels:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        swingHigh:
+          type: number
+        swingLow:
+          type: number
+        direction:
+          type: string
+          enum: [bullish, bearish]
+        retracementLevels:
+          type: array
+          items:
+            type: object
+            properties:
+              ratio:
+                type: number
+              price:
+                type: number
+              label:
+                type: string
+              isKey:
+                type: boolean
+            required: [ratio, price, label, isKey]
+        extensionLevels:
+          type: array
+          items:
+            type: object
+            properties:
+              ratio:
+                type: number
+              price:
+                type: number
+              label:
+                type: string
+            required: [ratio, price, label]
+        currentRetracement:
+          type: number
+        nearestLevel:
+          type: number
+        timestamp:
+          type: string
+      required: [symbol, timeframe, swingHigh, swingLow, direction, retracementLevels, extensionLevels, currentRetracement, nearestLevel, timestamp]
+
+    EntryTiming:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        entryScore:
+          type: number
+          description: 0-100 entry quality score
+        recommendedAction:
+          type: string
+          enum: [strong_buy, buy, wait, sell, strong_sell]
+        entryPrice:
+          type: number
+        stopLoss:
+          type: number
+        takeProfit1:
+          type: number
+        takeProfit2:
+          type: number
+        takeProfit3:
+          type: number
+        riskRewardRatio:
+          type: number
+        confluenceFactors:
+          type: array
+          items:
+            type: string
+        waitConditions:
+          type: array
+          items:
+            type: string
+        timestamp:
+          type: string
+      required: [symbol, timeframe, entryScore, recommendedAction, entryPrice, stopLoss, takeProfit1, takeProfit2, takeProfit3, riskRewardRatio, confluenceFactors, waitConditions, timestamp]
+
+    RiskAssessment:
+      type: object
+      properties:
+        symbol:
+          type: string
+        riskLevel:
+          type: string
+          enum: [very_low, low, moderate, high, very_high]
+        riskScore:
+          type: number
+        volatility:
+          type: number
+        maxPositionSize:
+          type: number
+        recommendedPositionSize:
+          type: number
+        maxLossAmount:
+          type: number
+        riskPerTrade:
+          type: number
+        kellyPercentage:
+          type: number
+        drawdownRisk:
+          type: number
+        correlationRisk:
+          type: string
+          enum: [low, medium, high]
+        marketCondition:
+          type: string
+          enum: [trending, ranging, volatile, quiet]
+        timestamp:
+          type: string
+      required: [symbol, riskLevel, riskScore, volatility, maxPositionSize, recommendedPositionSize, maxLossAmount, riskPerTrade, kellyPercentage, drawdownRisk, correlationRisk, marketCondition, timestamp]
+
+    TradingSignal:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        signalType:
+          type: string
+          enum: [buy, sell, hold, no_signal]
+        strength:
+          type: string
+          enum: [strong, moderate, weak]
+        confidence:
+          type: number
+          description: 0-100 confidence score
+        entryPrice:
+          type: number
+        stopLoss:
+          type: number
+        takeProfit:
+          type: array
+          items:
+            type: number
+        riskReward:
+          type: number
+        reasons:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        generatedAt:
+          type: string
+        expiresAt:
+          type: string
+      required: [symbol, timeframe, signalType, strength, confidence, entryPrice, stopLoss, takeProfit, riskReward, reasons, warnings, generatedAt, expiresAt]
+
+    SignalHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        signalType:
+          type: string
+          enum: [buy, sell, hold, no_signal]
+        confidence:
+          type: number
+        entryPrice:
+          type: number
+        outcome:
+          type: string
+          enum: [win, loss, pending, expired]
+        pnl:
+          type: number
+        createdAt:
+          type: string
+      required: [id, symbol, timeframe, signalType, confidence, entryPrice, outcome, pnl, createdAt]
+
+    PipelineRequest:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+          default: "1h"
+        accountBalance:
+          type: number
+          default: 10000
+      required: [symbol]
+
+    PipelineResult:
+      type: object
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+        pipelineStages:
+          type: array
+          items:
+            type: object
+            properties:
+              stage:
+                type: string
+              status:
+                type: string
+                enum: [success, warning, error]
+              summary:
+                type: string
+              processingTimeMs:
+                type: number
+            required: [stage, status, summary, processingTimeMs]
+        marketData:
+          $ref: "#/components/schemas/MarketDataSnapshot"
+        indicators:
+          $ref: "#/components/schemas/IndicatorData"
+        trendAnalysis:
+          $ref: "#/components/schemas/TrendAnalysis"
+        marketStructure:
+          $ref: "#/components/schemas/MarketStructure"
+        supportResistance:
+          $ref: "#/components/schemas/SupportResistanceLevels"
+        fibonacci:
+          $ref: "#/components/schemas/FibonacciLevels"
+        entryTiming:
+          $ref: "#/components/schemas/EntryTiming"
+        riskAssessment:
+          $ref: "#/components/schemas/RiskAssessment"
+        signal:
+          $ref: "#/components/schemas/TradingSignal"
+        totalProcessingTimeMs:
+          type: number
+        executedAt:
+          type: string
+      required: [symbol, timeframe, pipelineStages, marketData, indicators, trendAnalysis, marketStructure, supportResistance, fibonacci, entryTiming, riskAssessment, signal, totalProcessingTimeMs, executedAt]
+
+    RobotConfig:
+      type: object
+      properties:
+        defaultSymbols:
+          type: array
+          items:
+            type: string
+        defaultTimeframe:
+          type: string
+          enum: [1m, 5m, 15m, 30m, 1h, 4h, 1d]
+        accountBalance:
+          type: number
+        riskPerTrade:
+          type: number
+          description: Percentage 0-100
+        maxOpenTrades:
+          type: integer
+        autoTrading:
+          type: boolean
+        alertsEnabled:
+          type: boolean
+        minConfidence:
+          type: number
+          description: Minimum signal confidence 0-100 to trigger alerts
+        rsiOverbought:
+          type: number
+        rsiOversold:
+          type: number
+        atrMultiplier:
+          type: number
+      required: [defaultSymbols, defaultTimeframe, accountBalance, riskPerTrade, maxOpenTrades, autoTrading, alertsEnabled, minConfidence, rsiOverbought, rsiOversold, atrMultiplier]
+
+    WatchlistItem:
+      type: object
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+        change24h:
+          type: number
+        changePercent24h:
+          type: number
+        volume24h:
+          type: number
+        signalType:
+          type: string
+          enum: [buy, sell, hold, no_signal]
+        confidence:
+          type: number
+        lastUpdated:
+          type: string
+      required: [symbol, price, change24h, changePercent24h, volume24h, signalType, confidence, lastUpdated]
