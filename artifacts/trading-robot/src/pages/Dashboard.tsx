@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Play, Activity, TrendingUp, TrendingDown, Layers, 
   BarChart2, Crosshair, ShieldAlert, Zap, AlertTriangle, 
-  CheckCircle2, Clock, Terminal
+  CheckCircle2, Clock, Terminal, Bot
 } from "lucide-react";
 import { useRunPipeline } from "@workspace/api-client-react";
 import type { PipelineResult } from "@workspace/api-client-react/src/generated/api.schemas";
