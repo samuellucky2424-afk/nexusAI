@@ -1,22 +1,39 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Play, Activity, TrendingUp, TrendingDown, Layers, 
   BarChart2, Crosshair, ShieldAlert, Zap, AlertTriangle, 
   CheckCircle2, Clock, Terminal, Bot
 } from "lucide-react";
-import { useRunPipeline } from "@workspace/api-client-react";
-import type { PipelineResult } from "@workspace/api-client-react/src/generated/api.schemas";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import {
+  type PipelineResult,
+  type Symbol,
+  type Timeframe,
+  getGetPaperOrdersQueryKey,
+  getGetTestnetOrdersQueryKey,
+  usePlacePaperOrder,
+  usePlaceTestnetOrder,
+  useRunPipeline,
+} from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/TradingCard";
+import { Badge } from "@/components/ui/TradingBadge";
 import { formatCurrency, formatPercent, cn } from "@/lib/utils";
 
-const SYMBOLS = ["BTC/USD", "ETH/USD", "EUR/USD", "GBP/USD", "AAPL", "TSLA", "SPY", "GOLD"];
-const TIMEFRAMES = ["15m", "1h", "4h", "1d"];
+const SYMBOLS: Symbol[] = [
+  "BTC/USDT",
+  "ETH/USDT",
+  "SOL/USDT",
+  "XRP/USDT",
+  "DOT/USDT",
+  "TRX/USDT",
+];
+const TIMEFRAMES: Timeframe[] = ["15m", "1h", "4h", "1d"];
 
 export default function Dashboard() {
-  const [symbol, setSymbol] = useState("BTC/USD");
-  const [timeframe, setTimeframe] = useState("1h");
+  const [symbol, setSymbol] = useState<Symbol>("BTC/USDT");
+  const [timeframe, setTimeframe] = useState<Timeframe>("1h");
   
   const pipeline = useRunPipeline();
 
@@ -30,14 +47,14 @@ export default function Dashboard() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-panel p-4 rounded-2xl relative z-20">
         <div>
           <h1 className="text-2xl font-display font-bold">Terminal Control</h1>
-          <p className="text-sm text-muted-foreground">Run the AI analysis pipeline to generate trading signals</p>
+          <p className="text-sm text-muted-foreground">Run transparent closed-candle rules to generate experimental signals</p>
         </div>
         
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="flex-1 sm:w-40 relative">
             <select 
               value={symbol}
-              onChange={(e) => setSymbol(e.target.value)}
+              onChange={(e) => setSymbol(e.target.value as Symbol)}
               className="w-full appearance-none bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all font-mono"
             >
               {SYMBOLS.map(s => <option key={s} value={s}>{s}</option>)}
@@ -92,7 +109,7 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="text-center space-y-2">
-              <h3 className="text-xl font-display font-semibold text-foreground">Executing AI Pipeline</h3>
+              <h3 className="text-xl font-display font-semibold text-foreground">Executing Rule Pipeline</h3>
               <p className="text-muted-foreground font-mono text-sm">Processing multi-stage market analysis for {symbol}...</p>
             </div>
           </div>
@@ -110,7 +127,7 @@ export default function Dashboard() {
           <div className="flex flex-col items-center justify-center py-32 text-center opacity-50">
             <Terminal className="w-16 h-16 text-muted-foreground mb-4" />
             <h2 className="text-2xl font-display font-bold text-foreground">System Ready</h2>
-            <p className="text-muted-foreground mt-2 max-w-md">Select an asset and timeframe, then initialize the pipeline to generate AI trading insights.</p>
+            <p className="text-muted-foreground mt-2 max-w-md">Select a crypto pair and timeframe, then run the closed-candle rule pipeline.</p>
           </div>
         )}
 
@@ -123,9 +140,28 @@ export default function Dashboard() {
 }
 
 function PipelineDisplay({ data }: { data: PipelineResult }) {
+  const queryClient = useQueryClient();
+  const paperOrder = usePlacePaperOrder();
+  const testnetOrder = usePlaceTestnetOrder();
+  const [orderMessage, setOrderMessage] = useState("");
   const isBullish = data.signal.signalType === 'buy';
   const isBearish = data.signal.signalType === 'sell';
+  const isActionableSignal = isBullish || isBearish;
   const signalGlow = isBullish ? 'bullish' : isBearish ? 'bearish' : 'primary';
+  const submitOrder = () => {
+    const mutation = data.execution.mode === "paper" ? paperOrder : testnetOrder;
+    mutation.mutate({ data: { symbol: data.symbol, timeframe: data.timeframe, idempotencyKey: crypto.randomUUID() } }, {
+      onSuccess: (result) => {
+        const queryKey = data.execution.mode === "paper"
+          ? getGetPaperOrdersQueryKey({ limit: 100 })
+          : getGetTestnetOrdersQueryKey({ limit: 100 });
+        void queryClient.invalidateQueries({ queryKey });
+        setOrderMessage(`${data.execution.mode} order ${result.order.status}; ${result.idempotentReplay ? "replayed" : "new"}.`);
+      },
+      onError: (error) => setOrderMessage(error.message),
+    });
+  };
+  const orderPending = paperOrder.isPending || testnetOrder.isPending;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -178,7 +214,7 @@ function PipelineDisplay({ data }: { data: PipelineResult }) {
               
               <div className="flex justify-between items-start mb-6 z-10">
                 <div>
-                  <h2 className="text-muted-foreground font-medium mb-1">AI Recommendation</h2>
+                  <h2 className="text-muted-foreground font-medium mb-1">Rule-based recommendation</h2>
                   <div className="flex items-baseline gap-3">
                     <span className={cn(
                       "text-5xl font-display font-bold uppercase tracking-tighter",
@@ -194,9 +230,9 @@ function PipelineDisplay({ data }: { data: PipelineResult }) {
                 </div>
                 
                 <div className="text-right">
-                  <div className="text-sm text-muted-foreground mb-1">Confidence</div>
+                  <div className="text-sm text-muted-foreground mb-1">Absolute rule score</div>
                   <div className="text-3xl font-mono font-bold text-foreground">
-                    {data.signal.confidence}%
+                    {data.signal.confidence}
                   </div>
                 </div>
               </div>
@@ -209,7 +245,7 @@ function PipelineDisplay({ data }: { data: PipelineResult }) {
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground mb-1">Stop Loss</div>
-                    <div className="font-mono font-medium text-destructive">{formatCurrency(data.signal.stopLoss)}</div>
+                    <div className="font-mono font-medium text-destructive">{formatCurrency(data.signal.stopLoss ?? 0)}</div>
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground mb-1">Take Profit (T1)</div>
@@ -217,6 +253,45 @@ function PipelineDisplay({ data }: { data: PipelineResult }) {
                   </div>
                 </div>
               )}
+              <div className="z-10 mt-4 space-y-3">
+                <p className="text-xs text-muted-foreground">Score is not a calibrated probability. Pipeline runs never place an order.</p>
+                {isActionableSignal && (
+                  <div className="space-y-3 rounded-xl border border-warning/30 bg-warning/5 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">Order action</span>
+                      <Badge variant={data.execution.eligible ? "bullish" : "warning"}>
+                        {data.execution.eligible ? `${data.execution.mode} ready` : "blocked"}
+                      </Badge>
+                    </div>
+                    {!data.execution.eligible && data.execution.blockers.length > 0 && (
+                      <ul className="space-y-1 text-xs text-warning">
+                        {data.execution.blockers.map((blocker) => <li key={blocker}>• {blocker}</li>)}
+                      </ul>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={submitOrder}
+                        disabled={orderPending || !data.execution.eligible || data.execution.mode === "disabled"}
+                        className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-2 text-sm font-semibold text-warning disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {orderPending
+                          ? "Revalidating safety gates..."
+                          : data.execution.eligible
+                            ? `Place ${data.execution.mode} ${data.signal.signalType.toUpperCase()} order`
+                            : "Order blocked by safety gates"}
+                      </button>
+                      <Link href="/settings" className="rounded-lg border border-border bg-secondary/60 px-4 py-2 text-sm font-medium hover:bg-secondary">
+                        Configuration
+                      </Link>
+                      <Link href="/orders" className="rounded-lg border border-border bg-secondary/60 px-4 py-2 text-sm font-medium hover:bg-secondary">
+                        Order Ledger
+                      </Link>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">Price drift, portfolio limits, and protective levels are checked again when you click.</p>
+                  </div>
+                )}
+                {orderMessage && <p className="rounded-lg border border-border bg-secondary/40 p-3 text-xs text-foreground">{orderMessage} <Link href="/orders" className="font-semibold text-primary hover:underline">Open Order Ledger</Link></p>}
+              </div>
             </Card>
           </motion.div>
 
@@ -230,7 +305,7 @@ function PipelineDisplay({ data }: { data: PipelineResult }) {
               <CardHeader>
                 <CardTitle className="flex justify-between items-center text-base">
                   <span>{data.marketData.symbol} <span className="text-muted-foreground font-normal">Market Data</span></span>
-                  <Badge variant="outline">{data.marketData.timeframe}</Badge>
+                  <div className="flex gap-2"><Badge variant={data.marketData.isStale ? "warning" : "outline"}>{data.marketData.isStale ? "STALE" : "BYBIT · CLOSED CANDLES"}</Badge><Badge variant="outline">{data.marketData.timeframe}</Badge></div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -249,8 +324,8 @@ function PipelineDisplay({ data }: { data: PipelineResult }) {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs text-muted-foreground mb-1">24h Volume</div>
-                    <div className="font-mono font-medium">{formatCurrency(data.marketData.volume24h, 0)}</div>
+                    <div className="text-xs text-muted-foreground mb-1">24h Turnover ({data.marketData.turnoverUnit})</div>
+                    <div className="font-mono font-medium">{formatCurrency(data.marketData.turnover24h, 0)}</div>
                   </div>
                 </div>
 

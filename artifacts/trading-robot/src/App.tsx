@@ -1,34 +1,41 @@
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
 import { AppLayout } from "@/components/layout/AppLayout";
-import Dashboard from "@/pages/Dashboard";
-import Watchlist from "@/pages/Watchlist";
-import History from "@/pages/History";
-import Settings from "@/pages/Settings";
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Watchlist = lazy(() => import("@/pages/Watchlist"));
+const History = lazy(() => import("@/pages/History"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const Orders = lazy(() => import("@/pages/Orders"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      refetchOnWindowFocus: false,
-      retry: false,
+      refetchOnWindowFocus: true,
+      retry: 2,
+      staleTime: 10_000,
     },
+    mutations: { retry: false },
   },
 });
 
 function Router() {
   return (
     <AppLayout>
-      <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/watchlist" component={Watchlist} />
-        <Route path="/history" component={History} />
-        <Route path="/settings" component={Settings} />
-        <Route component={NotFound} />
-      </Switch>
+      <Suspense fallback={<div className="p-8 text-center text-muted-foreground">Loading workspace...</div>}>
+        <Switch>
+          <Route path="/" component={Dashboard} />
+          <Route path="/watchlist" component={Watchlist} />
+          <Route path="/history" component={History} />
+          <Route path="/orders" component={Orders} />
+          <Route path="/settings" component={Settings} />
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
     </AppLayout>
   );
 }

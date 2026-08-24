@@ -1,0 +1,9 @@
+{
+  "name": "nexusai-trading-robot",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Secure Windows desktop client for the NexusAI crypto trading robot",
+  "author": "NexusAI",
+  "license": "MIT",
+  "main": "main.js"
+}

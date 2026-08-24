@@ -1,0 +1,61 @@
+{
+  "name": "@workspace/trading-desktop",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Secure Windows desktop client for the NexusAI crypto trading robot",
+  "author": "NexusAI",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "node --check main.cjs && node --check env-loader.cjs && node --check prepare-env-template.cjs && node --check app/main.js",
+    "test": "node --test env-loader.test.cjs",
+    "package": "set \"PATH=%CD%\\..\\..\\scripts;%PATH%\"&& electron-builder --win portable --x64 && node prepare-env-template.cjs"
+  },
+  "devDependencies": {
+    "electron": "43.1.1",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "ai.nexus.tradingrobot",
+    "productName": "NexusAI Trading Robot",
+    "artifactName": "NexusAI-Trading-Robot-${version}-${arch}.${ext}",
+    "asar": true,
+    "compression": "maximum",
+    "npmRebuild": false,
+    "directories": {
+      "app": "app",
+      "output": "dist"
+    },
+    "files": [
+      "**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../trading-robot/dist/public",
+        "to": "web"
+      },
+      {
+        "from": "../api-server/dist/index.cjs",
+        "to": "api/index.cjs"
+      },
+      {
+        "from": "main.cjs",
+        "to": "desktop-main.cjs"
+      },
+      {
+        "from": "env-loader.cjs",
+        "to": "env-loader.cjs"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "requestedExecutionLevel": "asInvoker"
+    }
+  }
+}

@@ -1,12 +1,14 @@
-import { useGetWatchlist } from "@workspace/api-client-react";
-import { Card, CardContent } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { getGetWatchlistQueryKey, useGetWatchlist } from "@workspace/api-client-react";
+import { Card, CardContent } from "@/components/ui/TradingCard";
+import { Badge } from "@/components/ui/TradingBadge";
 import { Activity, TrendingUp, TrendingDown, Clock } from "lucide-react";
 import { formatCurrency, formatPercent, cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 export default function Watchlist() {
-  const { data: watchlist, isLoading, error } = useGetWatchlist();
+  const { data: watchlist, isLoading, error } = useGetWatchlist({
+    query: { queryKey: getGetWatchlistQueryKey(), refetchInterval: 30_000, refetchOnWindowFocus: true, retry: 2 },
+  });
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-full text-primary"><Activity className="w-8 h-8 animate-spin" /></div>;
@@ -21,7 +23,7 @@ export default function Watchlist() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">Market Watchlist</h1>
-          <p className="text-sm text-muted-foreground">Real-time prices and latest AI signals</p>
+          <p className="text-sm text-muted-foreground">Bybit prices and closed-candle rule scores; refreshed every 30 seconds</p>
         </div>
       </div>
 
@@ -39,6 +41,7 @@ export default function Watchlist() {
                   <Badge variant={isBullish ? 'bullish' : isBearish ? 'bearish' : 'neutral'}>
                     {item.signalType.replace('_', ' ')}
                   </Badge>
+                  {item.isStale && <Badge variant="warning">STALE</Badge>}
                 </div>
                 
                 <div className="space-y-1 mb-4">
@@ -57,7 +60,7 @@ export default function Watchlist() {
                 <div className="flex items-center justify-between pt-4 border-t border-border/50 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Activity className="w-3 h-3" />
-                    Conf: {item.confidence}%
+                    Rule score: {item.confidence}
                   </div>
                   <div className="flex items-center gap-1">
                     <Clock className="w-3 h-3" />

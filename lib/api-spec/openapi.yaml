@@ -1,910 +1,1063 @@
-openapi: 3.1.0
+openapi: 3.0.3
 info:
-  title: Api
-  version: 0.1.0
-  description: AI Trading Robot API
+  title: Nexus Trading API
+  version: 2.0.0
+  description: Rule-based crypto analysis, paper trading, and testnet-only execution. Scores are not calibrated probabilities.
 servers:
   - url: /api
-    description: Base API path
 tags:
-  - name: health
-    description: Health operations
-  - name: market-data
-    description: Market data engine
-  - name: indicators
-    description: Technical indicator engine
-  - name: analysis
-    description: Trend, structure, S/R, Fibonacci analysis
-  - name: signals
-    description: Signal generation and execution
-  - name: risk
-    description: Risk manager
-  - name: config
-    description: Robot configuration
-
+  - name: System
+  - name: Analysis
+  - name: Configuration
+  - name: Automation
+  - name: Validation
+  - name: Orders
 paths:
   /healthz:
     get:
       operationId: healthCheck
-      tags: [health]
-      summary: Health check
+      tags: [System]
       responses:
         "200":
-          description: Healthy
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
-
+          {
+            description: Live,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Health" } },
+              },
+          }
+  /readyz:
+    get:
+      operationId: readinessCheck
+      tags: [System]
+      responses:
+        "200":
+          {
+            description: Ready,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Readiness" } },
+              },
+          }
   /market-data:
     get:
       operationId: getMarketData
-      tags: [market-data]
-      summary: Get current market data snapshot
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [1m, 5m, 15m, 30m, 1h, 4h, 1d]
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Market data snapshot
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MarketDataSnapshot"
-
+          {
+            description: Validated Bybit snapshot,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/MarketData" } },
+              },
+          }
   /indicators:
     get:
       operationId: getIndicators
-      tags: [indicators]
-      summary: Get computed technical indicators
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Indicator values
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IndicatorData"
-
+          {
+            description: Indicators,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Indicators" } },
+              },
+          }
   /analysis/trend:
     get:
       operationId: getTrendAnalysis
-      tags: [analysis]
-      summary: Get trend detection analysis
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Trend analysis result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TrendAnalysis"
-
+          {
+            description: Trend,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/TrendAnalysis" } },
+              },
+          }
   /analysis/structure:
     get:
       operationId: getMarketStructure
-      tags: [analysis]
-      summary: Get market structure analysis
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Market structure analysis
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MarketStructure"
-
+          {
+            description: Structure,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/FreeformObject" } },
+              },
+          }
   /analysis/support-resistance:
     get:
       operationId: getSupportResistance
-      tags: [analysis]
-      summary: Get support and resistance levels
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Support and resistance levels
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SupportResistanceLevels"
-
+          {
+            description: Swing levels,
+            content:
+              {
+                application/json:
+                  {
+                    schema: { $ref: "#/components/schemas/SupportResistance" },
+                  },
+              },
+          }
   /analysis/fibonacci:
     get:
       operationId: getFibonacciLevels
-      tags: [analysis]
-      summary: Get Fibonacci retracement/extension levels
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Fibonacci levels
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FibonacciLevels"
-
+          {
+            description: Fibonacci levels,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/FreeformObject" } },
+              },
+          }
   /analysis/entry-timing:
     get:
       operationId: getEntryTiming
-      tags: [analysis]
-      summary: Get optimal entry timing signals
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Entry timing analysis
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EntryTiming"
-
+          {
+            description: Entry plan,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/FreeformObject" } },
+              },
+          }
   /risk:
     get:
       operationId: getRiskAssessment
-      tags: [risk]
-      summary: Get risk assessment for current setup
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
+        - { $ref: "#/components/parameters/Symbol" }
+        - { $ref: "#/components/parameters/Timeframe" }
         - name: accountBalance
           in: query
-          required: false
-          schema:
-            type: number
+          schema: { type: number, exclusiveMinimum: true, minimum: 0 }
       responses:
         "200":
-          description: Risk assessment
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RiskAssessment"
-
+          {
+            description: Exchange-aware risk,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/RiskAssessment" } },
+              },
+          }
   /signals:
     get:
       operationId: getSignals
-      tags: [signals]
-      summary: Get current trading signals
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: timeframe
-          in: query
-          required: false
-          schema:
-            type: string
-            default: "1h"
+        [
+          { $ref: "#/components/parameters/Symbol" },
+          { $ref: "#/components/parameters/Timeframe" },
+        ]
       responses:
         "200":
-          description: Trading signals
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TradingSignal"
-
+          {
+            description: Rule score,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/TradingSignal" } },
+              },
+          }
   /signals/history:
     get:
       operationId: getSignalHistory
-      tags: [signals]
-      summary: Get recent signal history
+      tags: [Analysis]
       parameters:
-        - name: symbol
-          in: query
-          required: true
-          schema:
-            type: string
+        - { $ref: "#/components/parameters/Symbol" }
         - name: limit
           in: query
-          required: false
-          schema:
-            type: integer
-            default: 20
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
       responses:
         "200":
-          description: Signal history list
+          description: Stored signals
           content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SignalHistoryItem"
-
-  /pipeline/run:
-    post:
-      operationId: runPipeline
-      tags: [signals]
-      summary: Run the full analysis pipeline for a symbol
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PipelineRequest"
-      responses:
-        "200":
-          description: Full pipeline result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PipelineResult"
-
-  /config:
-    get:
-      operationId: getConfig
-      tags: [config]
-      summary: Get robot configuration
-      responses:
-        "200":
-          description: Current robot configuration
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RobotConfig"
-    put:
-      operationId: updateConfig
-      tags: [config]
-      summary: Update robot configuration
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RobotConfig"
-      responses:
-        "200":
-          description: Updated configuration
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RobotConfig"
-
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/SignalHistoryItem" },
+                    },
+                },
+            }
   /watchlist:
     get:
       operationId: getWatchlist
-      tags: [market-data]
-      summary: Get current watchlist with prices
+      tags: [Analysis]
       responses:
         "200":
-          description: Watchlist items
+          description: Configured crypto watchlist
           content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: array,
+                      items: { $ref: "#/components/schemas/WatchlistItem" },
+                    },
+                },
+            }
+  /pipeline/run:
+    post:
+      operationId: runPipeline
+      tags: [Analysis]
+      security: [{ NexusApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          {
             application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/WatchlistItem"
-
+              { schema: { $ref: "#/components/schemas/PipelineRequest" } },
+          }
+      responses:
+        "200":
+          {
+            description: Pipeline result; no order is placed,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/PipelineResult" } },
+              },
+          }
+  /backtests:
+    post:
+      operationId: runBacktest
+      tags: [Validation]
+      security: [{ NexusApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: "#/components/schemas/BacktestRequest" } },
+          }
+      responses:
+        "200":
+          {
+            description: Backtest and walk-forward evidence,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/FreeformObject" } },
+              },
+          }
+  /config:
+    get:
+      operationId: getConfig
+      tags: [Configuration]
+      responses:
+        "200":
+          {
+            description: Active config,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/RobotConfig" } },
+              },
+          }
+    put:
+      operationId: updateConfig
+      tags: [Configuration]
+      security: [{ NexusApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: "#/components/schemas/RobotConfig" } },
+          }
+      responses:
+        "200":
+          {
+            description: Persisted config,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/RobotConfig" } },
+              },
+          }
+  /automation/status:
+    get:
+      operationId: getAutomationStatus
+      tags: [Automation]
+      responses:
+        "200":
+          {
+            description: Testnet/paper automatic BUY scanner status,
+            content:
+              {
+                application/json:
+                  {
+                    schema: { $ref: "#/components/schemas/AutoScannerStatus" },
+                  },
+              },
+          }
+  /orders/paper:
+    get:
+      operationId: getPaperOrders
+      tags: [Orders]
+      security: [{ NexusApiKey: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, closed, cancelled] }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200":
+          {
+            description: Paper orders,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: array,
+                        items: { $ref: "#/components/schemas/PaperOrder" },
+                      },
+                  },
+              },
+          }
+    post:
+      operationId: placePaperOrder
+      tags: [Orders]
+      security: [{ NexusApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: "#/components/schemas/OrderRequest" } },
+          }
+      responses:
+        "201":
+          {
+            description: Idempotent paper order,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/OrderEnvelope" } },
+              },
+          }
+  /orders/paper/{id}/close:
+    post:
+      operationId: closePaperOrder
+      tags: [Orders]
+      security: [{ NexusApiKey: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          {
+            description: Closed paper order,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/FreeformObject" } },
+              },
+          }
+  /orders/testnet:
+    get:
+      operationId: getTestnetOrders
+      tags: [Orders]
+      security: [{ NexusApiKey: [] }]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200":
+          {
+            description: Testnet orders,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: array,
+                        items: { $ref: "#/components/schemas/ExecutionOrder" },
+                      },
+                  },
+              },
+          }
+    post:
+      operationId: placeTestnetOrder
+      tags: [Orders]
+      security: [{ NexusApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: "#/components/schemas/OrderRequest" } },
+          }
+      responses:
+        "202":
+          {
+            description: Testnet submission state,
+            content:
+              {
+                application/json:
+                  {
+                    schema: { $ref: "#/components/schemas/ExecutionEnvelope" },
+                  },
+              },
+          }
 components:
+  securitySchemes:
+    NexusApiKey:
+      type: apiKey
+      in: header
+      name: x-nexus-api-key
+  parameters:
+    Symbol:
+      name: symbol
+      in: query
+      schema: { $ref: "#/components/schemas/Symbol" }
+    Timeframe:
+      name: timeframe
+      in: query
+      schema: { $ref: "#/components/schemas/Timeframe" }
   schemas:
-    HealthStatus:
+    Symbol:
+      type: string
+      enum: [BTC/USDT, ETH/USDT, SOL/USDT, XRP/USDT, DOT/USDT, TRX/USDT]
+      default: BTC/USDT
+    Timeframe:
+      type: string
+      enum: [1m, 5m, 15m, 30m, 1h, 4h, 1d]
+      default: 1h
+    FreeformObject:
       type: object
+      additionalProperties: true
+    Health:
+      type: object
+      required: [status, service, timestamp]
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        status: { type: string, enum: [ok] }
+        service: { type: string }
+        timestamp: { type: string, format: date-time }
+    Readiness:
+      type: object
+      required: [status, database, executionEnvironment, timestamp]
+      properties:
+        status: { type: string, enum: [ready] }
+        database: { type: string, enum: [connected] }
+        executionEnvironment: { type: string, enum: [disabled, testnet] }
+        timestamp: { type: string, format: date-time }
     OHLCV:
       type: object
+      required:
+        [startTime, time, open, high, low, close, volume, turnover, closed]
       properties:
-        time:
-          type: string
-        open:
-          type: number
-        high:
-          type: number
-        low:
-          type: number
-        close:
-          type: number
-        volume:
-          type: number
-      required: [time, open, high, low, close, volume]
-
-    MarketDataSnapshot:
+        startTime: { type: number }
+        time: { type: string, format: date-time }
+        open: { type: number }
+        high: { type: number }
+        low: { type: number }
+        close: { type: number }
+        volume: { type: number }
+        turnover: { type: number }
+        closed: { type: boolean, enum: [true] }
+    MarketData:
       type: object
+      required:
+        [
+          symbol,
+          timeframe,
+          price,
+          analysisPrice,
+          change24h,
+          changePercent24h,
+          volume24h,
+          turnover24h,
+          volumeUnit,
+          turnoverUnit,
+          high24h,
+          low24h,
+          bid,
+          ask,
+          spread,
+          candles,
+          dataSource,
+          candlePolicy,
+          latestCandleClosedAt,
+          isStale,
+          snapshotId,
+          exchangeTimestamp,
+          timestamp,
+        ]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        price:
-          type: number
-        change24h:
-          type: number
-        changePercent24h:
-          type: number
-        volume24h:
-          type: number
-        high24h:
-          type: number
-        low24h:
-          type: number
-        bid:
-          type: number
-        ask:
-          type: number
-        spread:
-          type: number
-        candles:
-          type: array
-          items:
-            $ref: "#/components/schemas/OHLCV"
-        timestamp:
-          type: string
-      required: [symbol, timeframe, price, change24h, changePercent24h, volume24h, high24h, low24h, bid, ask, spread, candles, timestamp]
-
-    IndicatorData:
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        price: { type: number }
+        analysisPrice: { type: number }
+        change24h: { type: number }
+        changePercent24h: { type: number }
+        volume24h: { type: number, description: Base-asset units }
+        turnover24h: { type: number, description: Quote-asset units }
+        volumeUnit: { type: string }
+        turnoverUnit: { type: string }
+        high24h: { type: number }
+        low24h: { type: number }
+        bid: { type: number }
+        ask: { type: number }
+        spread: { type: number }
+        candles: { type: array, items: { $ref: "#/components/schemas/OHLCV" } }
+        dataSource: { type: string, enum: [bybit] }
+        candlePolicy: { type: string, enum: [closed_only] }
+        latestCandleClosedAt: { type: string, format: date-time }
+        isStale: { type: boolean }
+        snapshotId: { type: string }
+        exchangeTimestamp: { type: string, format: date-time }
+        timestamp: { type: string, format: date-time }
+    Indicators:
       type: object
+      required: [symbol, timeframe, rsi, macd, stochastic, atr]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        rsi:
-          type: number
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        rsi: { type: number }
+        atr: { type: number }
         macd:
           type: object
-          properties:
-            value:
-              type: number
-            signal:
-              type: number
-            histogram:
-              type: number
           required: [value, signal, histogram]
-        ema20:
-          type: number
-        ema50:
-          type: number
-        ema200:
-          type: number
-        bollingerBands:
-          type: object
           properties:
-            upper:
-              type: number
-            middle:
-              type: number
-            lower:
-              type: number
-            bandwidth:
-              type: number
-          required: [upper, middle, lower, bandwidth]
-        atr:
-          type: number
+            value: { type: number }
+            signal: { type: number }
+            histogram: { type: number }
         stochastic:
           type: object
-          properties:
-            k:
-              type: number
-            d:
-              type: number
           required: [k, d]
-        volume:
-          type: object
           properties:
-            current:
-              type: number
-            average:
-              type: number
-            ratio:
-              type: number
-          required: [current, average, ratio]
-        timestamp:
-          type: string
-      required: [symbol, timeframe, rsi, macd, ema20, ema50, ema200, bollingerBands, atr, stochastic, volume, timestamp]
-
+            k: { type: number }
+            d: { type: number }
+      additionalProperties: true
     TrendAnalysis:
       type: object
+      required: [symbol, timeframe, primaryTrend, trendStrength, momentum]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
         primaryTrend:
-          type: string
-          enum: [strong_bullish, bullish, neutral, bearish, strong_bearish]
-        shortTermTrend:
-          type: string
-          enum: [up, sideways, down]
-        mediumTermTrend:
-          type: string
-          enum: [up, sideways, down]
-        longTermTrend:
-          type: string
-          enum: [up, sideways, down]
-        trendStrength:
-          type: number
-          description: 0-100 strength score
-        momentum:
-          type: string
-          enum: [accelerating, steady, decelerating, reversing]
-        higherHighs:
-          type: boolean
-        higherLows:
-          type: boolean
-        timestamp:
-          type: string
-      required: [symbol, timeframe, primaryTrend, shortTermTrend, mediumTermTrend, longTermTrend, trendStrength, momentum, higherHighs, higherLows, timestamp]
-
-    MarketStructure:
+          {
+            type: string,
+            enum: [strong_bullish, bullish, neutral, bearish, strong_bearish],
+          }
+        trendStrength: { type: number }
+        momentum: { type: string, enum: [accelerating, steady, decelerating] }
+      additionalProperties: true
+    PriceLevel:
       type: object
+      required: [price, strength, touches, type]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        phase:
-          type: string
-          enum: [accumulation, markup, distribution, markdown]
-        breakOfStructure:
-          type: boolean
-        changeOfCharacter:
-          type: boolean
-        orderBlocks:
-          type: array
-          items:
-            type: object
-            properties:
-              type:
-                type: string
-                enum: [bullish, bearish]
-              high:
-                type: number
-              low:
-                type: number
-              strength:
-                type: number
-            required: [type, high, low, strength]
-        fairValueGaps:
-          type: array
-          items:
-            type: object
-            properties:
-              direction:
-                type: string
-                enum: [bullish, bearish]
-              high:
-                type: number
-              low:
-                type: number
-              filled:
-                type: boolean
-            required: [direction, high, low, filled]
-        liquidityZones:
-          type: array
-          items:
-            type: object
-            properties:
-              level:
-                type: number
-              type:
-                type: string
-                enum: [buy_side, sell_side]
-            required: [level, type]
-        timestamp:
-          type: string
-      required: [symbol, timeframe, phase, breakOfStructure, changeOfCharacter, orderBlocks, fairValueGaps, liquidityZones, timestamp]
-
-    SupportResistanceLevels:
+        price: { type: number }
+        strength: { type: number }
+        touches: { type: integer }
+        type: { type: string }
+    SupportResistance:
       type: object
+      required:
+        [
+          symbol,
+          timeframe,
+          supportLevels,
+          resistanceLevels,
+          nearestSupport,
+          nearestResistance,
+        ]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        currentPrice:
-          type: number
-        resistanceLevels:
-          type: array
-          items:
-            type: object
-            properties:
-              price:
-                type: number
-              strength:
-                type: number
-              touches:
-                type: integer
-              type:
-                type: string
-                enum: [static, dynamic, pivot]
-            required: [price, strength, touches, type]
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
         supportLevels:
-          type: array
-          items:
-            type: object
-            properties:
-              price:
-                type: number
-              strength:
-                type: number
-              touches:
-                type: integer
-              type:
-                type: string
-                enum: [static, dynamic, pivot]
-            required: [price, strength, touches, type]
-        nearestSupport:
-          type: number
-        nearestResistance:
-          type: number
-        timestamp:
-          type: string
-      required: [symbol, timeframe, currentPrice, resistanceLevels, supportLevels, nearestSupport, nearestResistance, timestamp]
-
-    FibonacciLevels:
-      type: object
-      properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        swingHigh:
-          type: number
-        swingLow:
-          type: number
-        direction:
-          type: string
-          enum: [bullish, bearish]
-        retracementLevels:
-          type: array
-          items:
-            type: object
-            properties:
-              ratio:
-                type: number
-              price:
-                type: number
-              label:
-                type: string
-              isKey:
-                type: boolean
-            required: [ratio, price, label, isKey]
-        extensionLevels:
-          type: array
-          items:
-            type: object
-            properties:
-              ratio:
-                type: number
-              price:
-                type: number
-              label:
-                type: string
-            required: [ratio, price, label]
-        currentRetracement:
-          type: number
-        nearestLevel:
-          type: number
-        timestamp:
-          type: string
-      required: [symbol, timeframe, swingHigh, swingLow, direction, retracementLevels, extensionLevels, currentRetracement, nearestLevel, timestamp]
-
-    EntryTiming:
-      type: object
-      properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        entryScore:
-          type: number
-          description: 0-100 entry quality score
-        recommendedAction:
-          type: string
-          enum: [strong_buy, buy, wait, sell, strong_sell]
-        entryPrice:
-          type: number
-        stopLoss:
-          type: number
-        takeProfit1:
-          type: number
-        takeProfit2:
-          type: number
-        takeProfit3:
-          type: number
-        riskRewardRatio:
-          type: number
-        confluenceFactors:
-          type: array
-          items:
-            type: string
-        waitConditions:
-          type: array
-          items:
-            type: string
-        timestamp:
-          type: string
-      required: [symbol, timeframe, entryScore, recommendedAction, entryPrice, stopLoss, takeProfit1, takeProfit2, takeProfit3, riskRewardRatio, confluenceFactors, waitConditions, timestamp]
-
-    RiskAssessment:
-      type: object
-      properties:
-        symbol:
-          type: string
-        riskLevel:
-          type: string
-          enum: [very_low, low, moderate, high, very_high]
-        riskScore:
-          type: number
-        volatility:
-          type: number
-        maxPositionSize:
-          type: number
-        recommendedPositionSize:
-          type: number
-        maxLossAmount:
-          type: number
-        riskPerTrade:
-          type: number
-        kellyPercentage:
-          type: number
-        drawdownRisk:
-          type: number
-        correlationRisk:
-          type: string
-          enum: [low, medium, high]
-        marketCondition:
-          type: string
-          enum: [trending, ranging, volatile, quiet]
-        timestamp:
-          type: string
-      required: [symbol, riskLevel, riskScore, volatility, maxPositionSize, recommendedPositionSize, maxLossAmount, riskPerTrade, kellyPercentage, drawdownRisk, correlationRisk, marketCondition, timestamp]
-
+          { type: array, items: { $ref: "#/components/schemas/PriceLevel" } }
+        resistanceLevels:
+          { type: array, items: { $ref: "#/components/schemas/PriceLevel" } }
+        nearestSupport: { type: number, nullable: true }
+        nearestResistance: { type: number, nullable: true }
     TradingSignal:
       type: object
+      required:
+        [
+          symbol,
+          timeframe,
+          signalType,
+          strength,
+          confidence,
+          score,
+          confidenceIsCalibrated,
+          modelVersion,
+          dataQuality,
+          entryPrice,
+          stopLoss,
+          takeProfit,
+          riskReward,
+          reasons,
+          warnings,
+          generatedAt,
+          expiresAt,
+        ]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        signalType:
-          type: string
-          enum: [buy, sell, hold, no_signal]
-        strength:
-          type: string
-          enum: [strong, moderate, weak]
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        signalType: { type: string, enum: [buy, sell, hold, no_signal] }
+        strength: { type: string, enum: [strong, moderate, weak] }
         confidence:
-          type: number
-          description: 0-100 confidence score
-        entryPrice:
-          type: number
-        stopLoss:
-          type: number
-        takeProfit:
-          type: array
-          items:
-            type: number
-        riskReward:
-          type: number
-        reasons:
-          type: array
-          items:
-            type: string
-        warnings:
-          type: array
-          items:
-            type: string
-        generatedAt:
-          type: string
-        expiresAt:
-          type: string
-      required: [symbol, timeframe, signalType, strength, confidence, entryPrice, stopLoss, takeProfit, riskReward, reasons, warnings, generatedAt, expiresAt]
-
-    SignalHistoryItem:
+          { type: number, description: Absolute rule score; not a probability }
+        score: { type: number, minimum: -100, maximum: 100 }
+        confidenceIsCalibrated: { type: boolean, enum: [false] }
+        modelVersion: { type: string }
+        dataQuality: { type: string, enum: [good, stale, insufficient] }
+        entryPrice: { type: number }
+        stopLoss: { type: number, nullable: true }
+        takeProfit: { type: array, items: { type: number } }
+        riskReward: { type: number, nullable: true }
+        reasons: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string } }
+        generatedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    RiskAssessment:
       type: object
+      required:
+        [
+          symbol,
+          riskLevel,
+          riskScore,
+          recommendedPositionSize,
+          recommendedPositionSizeExact,
+          positionNotional,
+          maxLossAmount,
+          tradable,
+          warnings,
+        ]
       properties:
-        id:
-          type: string
-        symbol:
-          type: string
-        timeframe:
-          type: string
-        signalType:
-          type: string
-          enum: [buy, sell, hold, no_signal]
-        confidence:
-          type: number
-        entryPrice:
-          type: number
-        outcome:
-          type: string
-          enum: [win, loss, pending, expired]
-        pnl:
-          type: number
-        createdAt:
-          type: string
-      required: [id, symbol, timeframe, signalType, confidence, entryPrice, outcome, pnl, createdAt]
-
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        riskLevel:
+          { type: string, enum: [very_low, low, moderate, high, very_high] }
+        riskScore: { type: number }
+        recommendedPositionSize: { type: number }
+        recommendedPositionSizeExact: { type: string }
+        positionNotional: { type: number }
+        maxLossAmount: { type: number }
+        tradable: { type: boolean }
+        warnings: { type: array, items: { type: string } }
+      additionalProperties: true
+    PipelineStage:
+      type: object
+      required: [stage, status, summary, processingTimeMs]
+      properties:
+        stage: { type: string }
+        status: { type: string, enum: [success, warning, error] }
+        summary: { type: string }
+        processingTimeMs: { type: number }
     PipelineRequest:
       type: object
-      properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
-          default: "1h"
-        accountBalance:
-          type: number
-          default: 10000
+      additionalProperties: false
       required: [symbol]
-
+      properties:
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        accountBalance: { type: number, exclusiveMinimum: true, minimum: 0 }
     PipelineResult:
       type: object
+      required:
+        [
+          symbol,
+          timeframe,
+          pipelineStages,
+          marketData,
+          indicators,
+          trendAnalysis,
+          supportResistance,
+          riskAssessment,
+          signal,
+          execution,
+          totalProcessingTimeMs,
+          executedAt,
+          signalRecordId,
+        ]
       properties:
-        symbol:
-          type: string
-        timeframe:
-          type: string
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
         pipelineStages:
-          type: array
-          items:
-            type: object
-            properties:
-              stage:
-                type: string
-              status:
-                type: string
-                enum: [success, warning, error]
-              summary:
-                type: string
-              processingTimeMs:
-                type: number
-            required: [stage, status, summary, processingTimeMs]
-        marketData:
-          $ref: "#/components/schemas/MarketDataSnapshot"
-        indicators:
-          $ref: "#/components/schemas/IndicatorData"
-        trendAnalysis:
-          $ref: "#/components/schemas/TrendAnalysis"
-        marketStructure:
-          $ref: "#/components/schemas/MarketStructure"
-        supportResistance:
-          $ref: "#/components/schemas/SupportResistanceLevels"
-        fibonacci:
-          $ref: "#/components/schemas/FibonacciLevels"
-        entryTiming:
-          $ref: "#/components/schemas/EntryTiming"
-        riskAssessment:
-          $ref: "#/components/schemas/RiskAssessment"
-        signal:
-          $ref: "#/components/schemas/TradingSignal"
-        totalProcessingTimeMs:
-          type: number
-        executedAt:
-          type: string
-      required: [symbol, timeframe, pipelineStages, marketData, indicators, trendAnalysis, marketStructure, supportResistance, fibonacci, entryTiming, riskAssessment, signal, totalProcessingTimeMs, executedAt]
-
+          { type: array, items: { $ref: "#/components/schemas/PipelineStage" } }
+        marketData: { $ref: "#/components/schemas/MarketData" }
+        indicators: { $ref: "#/components/schemas/Indicators" }
+        trendAnalysis: { $ref: "#/components/schemas/TrendAnalysis" }
+        marketStructure: { $ref: "#/components/schemas/FreeformObject" }
+        supportResistance: { $ref: "#/components/schemas/SupportResistance" }
+        fibonacci: { $ref: "#/components/schemas/FreeformObject" }
+        entryTiming: { $ref: "#/components/schemas/FreeformObject" }
+        riskAssessment: { $ref: "#/components/schemas/RiskAssessment" }
+        signal: { $ref: "#/components/schemas/TradingSignal" }
+        execution:
+          type: object
+          required: [orderPlaced, eligible, mode, killSwitch, blockers]
+          properties:
+            orderPlaced: { type: boolean, enum: [false] }
+            eligible: { type: boolean }
+            mode: { type: string, enum: [disabled, paper, testnet] }
+            killSwitch: { type: boolean }
+            blockers: { type: array, items: { type: string } }
+        totalProcessingTimeMs: { type: number }
+        executedAt: { type: string, format: date-time }
+        signalRecordId: { type: string, format: uuid }
     RobotConfig:
       type: object
+      additionalProperties: false
+      required:
+        [
+          defaultSymbols,
+          defaultTimeframe,
+          accountBalance,
+          balanceSource,
+          riskPerTrade,
+          maxOpenTrades,
+          maxTradeAllocation,
+          maxPortfolioAllocation,
+          maxDailyLoss,
+          executionMode,
+          autoTrading,
+          killSwitch,
+          alertsEnabled,
+          minConfidence,
+          rsiOverbought,
+          rsiOversold,
+          atrMultiplier,
+          feeRateBps,
+          slippageBps,
+        ]
       properties:
         defaultSymbols:
-          type: array
-          items:
-            type: string
-        defaultTimeframe:
-          type: string
-          enum: [1m, 5m, 15m, 30m, 1h, 4h, 1d]
-        accountBalance:
-          type: number
-        riskPerTrade:
-          type: number
-          description: Percentage 0-100
-        maxOpenTrades:
-          type: integer
+          {
+            type: array,
+            minItems: 1,
+            uniqueItems: true,
+            items: { $ref: "#/components/schemas/Symbol" },
+          }
+        defaultTimeframe: { $ref: "#/components/schemas/Timeframe" }
+        accountBalance: { type: number, exclusiveMinimum: true, minimum: 0 }
+        balanceSource: { type: string, enum: [configured, testnet] }
+        riskPerTrade: { type: number, minimum: 0.1, maximum: 2 }
+        maxOpenTrades: { type: integer, minimum: 1, maximum: 10 }
+        maxTradeAllocation:
+          {
+            type: number,
+            minimum: 0.005,
+            maximum: 0.1,
+            default: 0.02,
+            description: Maximum account-equity fraction committed by one order; 0.02 means 2%.,
+          }
+        maxPortfolioAllocation: { type: number, minimum: 0.01, maximum: 0.5 }
+        maxDailyLoss: { type: number, minimum: 0.1, maximum: 10 }
+        executionMode: { type: string, enum: [disabled, paper, testnet] }
         autoTrading:
-          type: boolean
-        alertsEnabled:
-          type: boolean
-        minConfidence:
-          type: number
-          description: Minimum signal confidence 0-100 to trigger alerts
-        rsiOverbought:
-          type: number
-        rsiOversold:
-          type: number
-        atrMultiplier:
-          type: number
-      required: [defaultSymbols, defaultTimeframe, accountBalance, riskPerTrade, maxOpenTrades, autoTrading, alertsEnabled, minConfidence, rsiOverbought, rsiOversold, atrMultiplier]
-
+          {
+            type: boolean,
+            description: Authorizes the built-in buy-only Bybit Testnet scanner.,
+          }
+        killSwitch: { type: boolean }
+        alertsEnabled: { type: boolean }
+        minConfidence: { type: number, minimum: 50, maximum: 95 }
+        rsiOverbought: { type: number, minimum: 55, maximum: 90 }
+        rsiOversold: { type: number, minimum: 10, maximum: 45 }
+        atrMultiplier: { type: number, minimum: 1, maximum: 5 }
+        feeRateBps: { type: number, minimum: 0, maximum: 100 }
+        slippageBps: { type: number, minimum: 0, maximum: 100 }
+    AutoScanError:
+      type: object
+      required: [symbol, message]
+      properties:
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        message: { type: string }
+    AutoScanCycle:
+      type: object
+      required:
+        [
+          active,
+          mode,
+          timeframe,
+          scannedSymbols,
+          actionableBuys,
+          ordersPlaced,
+          idempotentReplays,
+          skippedSymbols,
+          errors,
+        ]
+      properties:
+        active: { type: boolean }
+        mode: { type: string, enum: [disabled, paper, testnet] }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        scannedSymbols: { type: integer, minimum: 0 }
+        actionableBuys: { type: integer, minimum: 0 }
+        ordersPlaced: { type: integer, minimum: 0 }
+        idempotentReplays: { type: integer, minimum: 0 }
+        skippedSymbols: { type: integer, minimum: 0 }
+        errors:
+          { type: array, items: { $ref: "#/components/schemas/AutoScanError" } }
+    AutoScannerStatus:
+      type: object
+      required:
+        [
+          enabled,
+          running,
+          intervalMs,
+          buyOnly,
+          mode,
+          timeframe,
+          symbols,
+          maxSpreadBps,
+          maxOrdersPerCycle,
+          lastStartedAt,
+          lastCompletedAt,
+          lastCycle,
+        ]
+      properties:
+        enabled: { type: boolean }
+        running: { type: boolean }
+        intervalMs: { type: integer, minimum: 1000 }
+        buyOnly: { type: boolean, enum: [true] }
+        mode: { type: string, enum: [disabled, paper, testnet] }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        symbols: { type: array, items: { $ref: "#/components/schemas/Symbol" } }
+        maxSpreadBps: { type: number, minimum: 0 }
+        maxOrdersPerCycle: { type: integer, minimum: 1, maximum: 1 }
+        lastStartedAt: { type: string, format: date-time, nullable: true }
+        lastCompletedAt: { type: string, format: date-time, nullable: true }
+        lastCycle:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/AutoScanCycle" }]
     WatchlistItem:
       type: object
+      required:
+        [
+          symbol,
+          timeframe,
+          price,
+          change24h,
+          changePercent24h,
+          volume24h,
+          turnover24h,
+          signalType,
+          confidence,
+          confidenceIsCalibrated,
+          dataQuality,
+          isStale,
+          lastUpdated,
+        ]
       properties:
-        symbol:
-          type: string
-        price:
-          type: number
-        change24h:
-          type: number
-        changePercent24h:
-          type: number
-        volume24h:
-          type: number
-        signalType:
-          type: string
-          enum: [buy, sell, hold, no_signal]
-        confidence:
-          type: number
-        lastUpdated:
-          type: string
-      required: [symbol, price, change24h, changePercent24h, volume24h, signalType, confidence, lastUpdated]
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        price: { type: number }
+        change24h: { type: number }
+        changePercent24h: { type: number }
+        volume24h: { type: number }
+        turnover24h: { type: number }
+        signalType: { type: string, enum: [buy, sell, hold, no_signal] }
+        confidence: { type: number }
+        confidenceIsCalibrated: { type: boolean, enum: [false] }
+        dataQuality: { type: string, enum: [good, stale, insufficient] }
+        isStale: { type: boolean }
+        lastUpdated: { type: string, format: date-time }
+    SignalHistoryItem:
+      type: object
+      required:
+        [
+          id,
+          symbol,
+          timeframe,
+          signalType,
+          confidence,
+          entryPrice,
+          outcome,
+          pnl,
+          createdAt,
+          snapshotId,
+          payload,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        signalType: { type: string, enum: [buy, sell, hold, no_signal] }
+        confidence: { type: number }
+        entryPrice: { type: number }
+        outcome:
+          { type: string, enum: [pending, win, loss, expired, cancelled] }
+        pnl: { type: number, nullable: true }
+        createdAt: { type: string, format: date-time }
+        snapshotId: { type: string }
+        payload: { $ref: "#/components/schemas/FreeformObject" }
+    BacktestRequest:
+      type: object
+      additionalProperties: false
+      required: [symbol]
+      properties:
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        candleCount: { type: integer, minimum: 300, maximum: 999, default: 800 }
+        initialBalance: { type: number, exclusiveMinimum: true, minimum: 0 }
+        maximumHoldingBars:
+          { type: integer, minimum: 1, maximum: 100, default: 20 }
+        walkForwardFolds: { type: integer, minimum: 2, maximum: 6, default: 3 }
+    OrderRequest:
+      type: object
+      additionalProperties: false
+      required: [symbol, idempotencyKey]
+      properties:
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        timeframe: { $ref: "#/components/schemas/Timeframe" }
+        idempotencyKey:
+          {
+            type: string,
+            minLength: 8,
+            maxLength: 64,
+            pattern: "^[A-Za-z0-9._:-]+$",
+          }
+    PaperOrder:
+      type: object
+      required:
+        [
+          id,
+          clientOrderId,
+          symbol,
+          side,
+          quantity,
+          entryPrice,
+          stopLoss,
+          takeProfit,
+          status,
+          realizedPnl,
+          payload,
+          openedAt,
+          closedAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        clientOrderId: { type: string }
+        signalId: { type: string, nullable: true }
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        side: { type: string, enum: [Buy, Sell] }
+        quantity: { type: number }
+        entryPrice: { type: number }
+        stopLoss: { type: number, nullable: true }
+        takeProfit: { type: number, nullable: true }
+        status: { type: string, enum: [open, closed, cancelled] }
+        realizedPnl: { type: number, nullable: true }
+        payload: { $ref: "#/components/schemas/FreeformObject" }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    OrderEnvelope:
+      type: object
+      required: [idempotentReplay, order]
+      properties:
+        idempotentReplay: { type: boolean }
+        order: { $ref: "#/components/schemas/PaperOrder" }
+    ExecutionOrder:
+      type: object
+      required:
+        [
+          id,
+          idempotencyKey,
+          clientOrderId,
+          environment,
+          symbol,
+          side,
+          quantity,
+          estimatedNotional,
+          status,
+          request,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        idempotencyKey: { type: string }
+        bybitOrderId: { type: string, nullable: true }
+        clientOrderId: { type: string }
+        environment: { type: string, enum: [testnet] }
+        symbol: { $ref: "#/components/schemas/Symbol" }
+        side: { type: string, enum: [Buy, Sell] }
+        quantity: { type: number }
+        estimatedNotional: { type: number }
+        status: { type: string }
+        realizedPnl: { type: number, nullable: true }
+        request: { $ref: "#/components/schemas/FreeformObject" }
+        response:
+          { $ref: "#/components/schemas/FreeformObject", nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ExecutionEnvelope:
+      type: object
+      required: [idempotentReplay, confirmationSource, order]
+      properties:
+        idempotentReplay: { type: boolean }
+        confirmationSource: { type: string }
+        order: { $ref: "#/components/schemas/ExecutionOrder" }

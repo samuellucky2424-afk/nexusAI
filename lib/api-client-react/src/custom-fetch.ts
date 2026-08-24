@@ -111,9 +111,14 @@ function buildErrorMessage(response: Response, data: unknown): string {
     getStringField(data, "message") ??
     getStringField(data, "error_description") ??
     getStringField(data, "error");
+  const nestedError = data && typeof data === "object"
+    ? (data as Record<string, unknown>).error
+    : undefined;
+  const nestedMessage = getStringField(nestedError, "message");
 
   if (title && detail) return `${prefix}: ${title} — ${detail}`;
   if (detail) return `${prefix}: ${detail}`;
+  if (nestedMessage) return `${prefix}: ${nestedMessage}`;
   if (message) return `${prefix}: ${message}`;
   if (title) return `${prefix}: ${title}`;
 
@@ -284,6 +289,15 @@ export async function customFetch<T = unknown>(
   }
 
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  const requestUrl = resolveUrl(input);
+  if (
+    requestUrl.startsWith("/api/") &&
+    typeof window !== "undefined" &&
+    !headers.has("x-nexus-api-key")
+  ) {
+    const apiKey = window.sessionStorage.getItem("nexus-api-key");
+    if (apiKey) headers.set("x-nexus-api-key", apiKey);
+  }
 
   if (
     typeof init.body === "string" &&
@@ -297,7 +311,7 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
-  const requestInfo = { method, url: resolveUrl(input) };
+  const requestInfo = { method, url: requestUrl };
 
   const response = await fetch(input, { ...init, method, headers });
 

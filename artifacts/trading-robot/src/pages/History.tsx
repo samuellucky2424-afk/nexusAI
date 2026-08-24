@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { useGetSignalHistory } from "@workspace/api-client-react";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { type Symbol, useGetSignalHistory } from "@workspace/api-client-react";
+import { Card } from "@/components/ui/TradingCard";
+import { Badge } from "@/components/ui/TradingBadge";
 import { History as HistoryIcon, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 export default function History() {
-  const [symbolFilter, setSymbolFilter] = useState("BTC/USD");
+  const [symbolFilter, setSymbolFilter] = useState<Symbol>("BTC/USDT");
   const { data: history, isLoading } = useGetSignalHistory({ symbol: symbolFilter, limit: 50 });
 
   return (
@@ -17,18 +17,20 @@ export default function History() {
           <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
             <HistoryIcon className="w-6 h-6 text-primary" /> Signal History
           </h1>
-          <p className="text-sm text-muted-foreground">Past performance and outcomes</p>
+          <p className="text-sm text-muted-foreground">Persisted pipeline signals; pending means no verified outcome is recorded</p>
         </div>
         
         <select 
           value={symbolFilter}
-          onChange={(e) => setSymbolFilter(e.target.value)}
+          onChange={(e) => setSymbolFilter(e.target.value as Symbol)}
           className="bg-secondary border border-border rounded-xl px-4 py-2 text-foreground focus:outline-none focus:border-primary transition-all font-mono text-sm"
         >
-          <option value="BTC/USD">BTC/USD</option>
-          <option value="ETH/USD">ETH/USD</option>
-          <option value="EUR/USD">EUR/USD</option>
-          <option value="AAPL">AAPL</option>
+          <option value="BTC/USDT">BTC/USDT</option>
+          <option value="ETH/USDT">ETH/USDT</option>
+          <option value="SOL/USDT">SOL/USDT</option>
+          <option value="XRP/USDT">XRP/USDT</option>
+          <option value="DOT/USDT">DOT/USDT</option>
+          <option value="TRX/USDT">TRX/USDT</option>
         </select>
       </div>
 
@@ -79,7 +81,7 @@ export default function History() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right font-mono font-medium">
-                      {item.outcome === 'pending' || item.outcome === 'expired' ? (
+                      {item.pnl == null ? (
                         <span className="text-muted-foreground">-</span>
                       ) : (
                         <span className={item.pnl >= 0 ? "text-bullish" : "text-bearish"}>

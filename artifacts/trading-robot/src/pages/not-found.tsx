@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/TradingCard";
 import { AlertCircle } from "lucide-react";
 
 export default function NotFound() {
